@@ -14,6 +14,7 @@ class ApiClient
     private string $baseUrl;
     private float $timeout;
     private float $connectTimeout;
+    private float $healthTimeout;
     private int $maxRetries;
 
     public const UNAVAILABLE_MESSAGE = 'Koneksi ke Server Gudang sedang terganggu. Silakan coba beberapa saat lagi.';
@@ -23,6 +24,7 @@ class ApiClient
         $this->baseUrl        = rtrim((string) env('API_BASE_URL', 'http://localhost:8080/api/v1'), '/');
         $this->timeout        = max(1.0, (float) env('API_TIMEOUT', 10));
         $this->connectTimeout = max(1.0, (float) env('API_CONNECT_TIMEOUT', 3));
+        $this->healthTimeout  = max(1.0, (float) env('API_HEALTH_TIMEOUT', 3));
         $this->maxRetries     = max(0, (int) env('API_MAX_RETRIES', 2));
     }
 
@@ -93,8 +95,8 @@ class ApiClient
 
         try {
             $client = Services::curlrequest([
-                'timeout'         => min(3.0, $this->timeout),
-                'connect_timeout' => min(2.0, $this->connectTimeout),
+                'timeout'         => min($this->healthTimeout, $this->timeout),
+                'connect_timeout' => min($this->healthTimeout, $this->connectTimeout),
                 'http_errors'     => false,
             ], null, null, false);
 
