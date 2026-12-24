@@ -1,0 +1,2438 @@
+{
+    "info": {
+        "_postman_id": "a9f1c2d3-4e56-4789-b012-3456789abcde",
+        "name": "Gudang API v1 (Sistem Informasi Terintegrasi CI4)",
+        "description": "Koleksi Postman v2.1 lengkap untuk pengujian kontrak API v1 gudang-api: Auth, RBAC 3 Role, Master Kategori & Produk, Mutasi Stok, Checkout Multi-Item + Idempotency-Key + Void, Dashboard, Log Integrasi, serta Negative & Security Tests.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "01-Auth",
+            "item": [
+                {
+                    "name": "Health Check Server & DB",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/health",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "health"
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(200);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Database terhubung normal', function () {",
+                                    "    pm.expect(json.data.database).to.eql('connected');",
+                                    "    pm.expect(json.data.service).to.eql('gudang-api');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Register Akun Baru (Default Kasir)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/auth/register",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "register"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"nama\": \"Kasir Baru Postman\",\n    \"email\": \"{{temp_register_email}}\",\n    \"password\": \"password123\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.environment.set('temp_register_email', 'kasir.postman.' + Date.now() + '@gudang.com');"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 201', function () {",
+                                    "    pm.response.to.have.status(201);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(201);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Role default akun baru adalah kasir', function () {",
+                                    "    pm.expect(json.data.role).to.eql('kasir');",
+                                    "    pm.expect(json.data.email).to.eql(pm.environment.get('temp_register_email'));",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Login Supervisor (Auto Save Token)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/auth/login",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "login"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"email\": \"supervisor@gudang.com\",\n    \"password\": \"password123\",\n    \"device_info\": \"Postman Runner Supervisor\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(200);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Token Bearer 100 karakter diterbitkan & disimpan ke environment', function () {",
+                                    "    pm.expect(json.data.token).to.be.a('string').with.lengthOf(100);",
+                                    "    pm.expect(json.data.user.role).to.eql('supervisor');",
+                                    "    pm.environment.set('token', json.data.token);",
+                                    "    pm.environment.set('supervisor_token', json.data.token);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Login Admin Gudang (Auto Save Token)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/auth/login",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "login"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"email\": \"admin@gudang.com\",\n    \"password\": \"password123\",\n    \"device_info\": \"Postman Runner Admin\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(200);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Token Admin Gudang diterbitkan & disimpan', function () {",
+                                    "    pm.expect(json.data.token).to.be.a('string').with.lengthOf(100);",
+                                    "    pm.expect(json.data.user.role).to.eql('admin_gudang');",
+                                    "    pm.environment.set('token', json.data.token);",
+                                    "    pm.environment.set('admin_token', json.data.token);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Login Kasir (Auto Save Token)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/auth/login",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "login"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"email\": \"kasir@gudang.com\",\n    \"password\": \"password123\",\n    \"device_info\": \"Postman Runner Kasir\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(200);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Token Kasir diterbitkan & disimpan', function () {",
+                                    "    pm.expect(json.data.token).to.be.a('string').with.lengthOf(100);",
+                                    "    pm.expect(json.data.user.role).to.eql('kasir');",
+                                    "    pm.environment.set('token', json.data.token);",
+                                    "    pm.environment.set('kasir_token', json.data.token);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Ambil Profil Aktif (/auth/me)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/auth/me",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "me"
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(200);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Profil user aktif valid', function () {",
+                                    "    pm.expect(json.data.email).to.eql('kasir@gudang.com');",
+                                    "    pm.expect(json.data.role).to.eql('kasir');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Logout & Revoke Token sementara",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/auth/logout",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "logout"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "[]",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(200);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('revoked_at tercatat saat logout', function () {",
+                                    "    pm.expect(json.data.revoked_at).to.be.a('string').and.not.be.empty;",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Login Ulang Kasir (Restore kasir_token)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/auth/login",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "login"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"email\": \"kasir@gudang.com\",\n    \"password\": \"password123\",\n    \"device_info\": \"Postman Runner Kasir Active\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(200);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.environment.set('token', json.data.token);",
+                                    "pm.environment.set('kasir_token', json.data.token);"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "02-Master-Kategori-Produk",
+            "item": [
+                {
+                    "name": "Daftar Kategori",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/kategori?page=1&per_page=20",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "kategori"
+                            ],
+                            "query": [
+                                {
+                                    "key": "page",
+                                    "value": "1"
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "20"
+                                }
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(200);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Kategori mengembalikan array & meta pagination', function () {",
+                                    "    pm.expect(json.data).to.be.an('array').and.not.be.empty;",
+                                    "    pm.expect(json.meta).to.have.keys('page', 'per_page', 'total', 'total_pages');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Tambah Kategori Baru (Admin)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/kategori",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "kategori"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"kode_kategori\": \"KAT-TST\",\n    \"nama_kategori\": \"Kategori Uji Postman\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 201', function () {",
+                                    "    pm.response.to.have.status(201);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(201);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Kategori baru tersimpan', function () {",
+                                    "    pm.expect(json.data.kode_kategori).to.eql('KAT-TST');",
+                                    "    pm.environment.set('created_kategori_id', json.data.id);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Ubah Kategori (Admin)",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/kategori/{{created_kategori_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "kategori",
+                                "{{created_kategori_id}}"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"kode_kategori\": \"KAT-TST\",\n    \"nama_kategori\": \"Kategori Uji Postman Updated\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(200);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Nama kategori diperbarui', function () {",
+                                    "    pm.expect(json.data.nama_kategori).to.eql('Kategori Uji Postman Updated');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Daftar Produk (Pagination & Search)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/produk?page=1&per_page=10",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "produk"
+                            ],
+                            "query": [
+                                {
+                                    "key": "page",
+                                    "value": "1"
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "10"
+                                }
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(200);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Daftar produk terpaginasi', function () {",
+                                    "    pm.expect(json.data).to.be.an('array').and.not.be.empty;",
+                                    "    pm.expect(json.meta.total).to.be.at.least(15);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Tambah Produk Baru + Stok Awal (Admin)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/produk",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "produk"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"kategori_id\": 1,\n    \"kode_produk\": \"PRD-TST-01\",\n    \"nama_produk\": \"Produk Uji Postman\",\n    \"harga_beli\": 10000,\n    \"harga_jual\": 15000,\n    \"stok\": 10,\n    \"min_stok\": 3,\n    \"is_active\": 1\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 201', function () {",
+                                    "    pm.response.to.have.status(201);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(201);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Produk baru tercipta dengan stok awal 10', function () {",
+                                    "    pm.expect(json.data.stok).to.eql(10);",
+                                    "    pm.environment.set('created_produk_id', json.data.id);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Detail Produk + 10 Mutasi Stok Terakhir",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/produk/{{created_produk_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "produk",
+                                "{{created_produk_id}}"
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(200);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Detail produk memuat riwayat_mutasi awal', function () {",
+                                    "    pm.expect(json.data.riwayat_mutasi).to.be.an('array').and.not.be.empty;",
+                                    "    pm.expect(json.data.riwayat_mutasi[0].tipe).to.eql('IN');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Update Produk (Admin)",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/produk/{{created_produk_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "produk",
+                                "{{created_produk_id}}"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"kategori_id\": 1,\n    \"kode_produk\": \"PRD-TST-01\",\n    \"nama_produk\": \"Produk Uji Postman Updated\",\n    \"harga_beli\": 11000,\n    \"harga_jual\": 17000,\n    \"min_stok\": 4,\n    \"is_active\": 1\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(200);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Harga jual produk diperbarui', function () {",
+                                    "    pm.expect(json.data.harga_jual).to.eql(17000);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Soft Delete Produk (Admin)",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/produk/{{created_produk_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "produk",
+                                "{{created_produk_id}}"
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(200);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Produk berhasil di-soft-delete', function () {",
+                                    "    pm.expect(json.data.deleted_at).to.be.a('string').and.not.be.empty;",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Hapus Kategori Uji (Admin)",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/kategori/{{created_kategori_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "kategori",
+                                "{{created_kategori_id}}"
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(200);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Lookup Barcode Eksternal (Open Food Facts)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/produk/barcode/089686010947",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "produk",
+                                "barcode",
+                                "089686010947"
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () { pm.response.to.have.status(200); });",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.data).to.have.property('barcode', '089686010947');",
+                                    "    pm.expect(json.data).to.have.property('external');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "03-Stok-Mutasi",
+            "item": [
+                {
+                    "name": "Lihat Kartu Stok (/stok/mutasi)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/stok/mutasi?page=1&per_page=20",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "stok",
+                                "mutasi"
+                            ],
+                            "query": [
+                                {
+                                    "key": "page",
+                                    "value": "1"
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "20"
+                                }
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(200);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Kartu stok mengembalikan array & meta', function () {",
+                                    "    pm.expect(json.data).to.be.an('array').and.not.be.empty;",
+                                    "    pm.expect(json.meta).to.have.property('total');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Restock Produk #4 (+5 IN)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/stok/mutasi",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "stok",
+                                "mutasi"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"produk_id\": 4,\n    \"tipe\": \"IN\",\n    \"qty_perubahan\": 5,\n    \"keterangan\": \"Restock uji Postman\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 201', function () {",
+                                    "    pm.response.to.have.status(201);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(201);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Stok bertambah tepat 5 unit', function () {",
+                                    "    pm.expect(json.data.tipe).to.eql('IN');",
+                                    "    pm.expect(json.data.stok_sesudah).to.eql(json.data.stok_sebelum + 5);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Adjustment Stok Produk #4 (-2 ADJUSTMENT)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/stok/mutasi",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "stok",
+                                "mutasi"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"produk_id\": 4,\n    \"tipe\": \"ADJUSTMENT\",\n    \"qty_perubahan\": -2,\n    \"keterangan\": \"Koreksi stock opname Postman\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 201', function () {",
+                                    "    pm.response.to.have.status(201);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(201);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Stok berkurang tepat 2 unit melalui ADJUSTMENT', function () {",
+                                    "    pm.expect(json.data.tipe).to.eql('ADJUSTMENT');",
+                                    "    pm.expect(json.data.stok_sesudah).to.eql(json.data.stok_sebelum - 2);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "04-Transaksi-Checkout-Void",
+            "item": [
+                {
+                    "name": "Catat Stok Awal Produk #1 Sebelum Checkout",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{kasir_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/produk/1",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "produk",
+                                "1"
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(200);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.environment.set('stok_before_checkout', json.data.stok);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Checkout Multi-Item (Auto UUID Idempotency-Key)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{kasir_token}}",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Idempotency-Key",
+                                "value": "{{idempotency_key}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/transaksi",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "transaksi"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"metode_bayar\": \"TUNAI\",\n    \"bayar\": 200000,\n    \"items\": [\n        {\n            \"produk_id\": 1,\n            \"qty\": 2\n        },\n        {\n            \"produk_id\": 4,\n            \"qty\": 1\n        }\n    ]\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "function generateUuidV4() {",
+                                    "    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {",
+                                    "        const r = Math.random() * 16 | 0;",
+                                    "        const v = c === 'x' ? r : (r & 0x3 | 0x8);",
+                                    "        return v.toString(16);",
+                                    "    });",
+                                    "}",
+                                    "pm.environment.set('idempotency_key', generateUuidV4());"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 201', function () {",
+                                    "    pm.response.to.have.status(201);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(201);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Transaksi checkout tercipta dan kalkulasi server akurat', function () {",
+                                    "    pm.expect(json.data.status).to.eql('PAID');",
+                                    "    pm.expect(json.data.total_item).to.eql(3);",
+                                    "    pm.expect(json.data.kembalian).to.eql(json.data.bayar - json.data.total_harga);",
+                                    "    pm.environment.set('created_transaksi_id', json.data.id);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Verifikasi Pengurangan Stok Produk #1 Pasca Checkout",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{kasir_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/produk/1",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "produk",
+                                "1"
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(200);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Stok produk #1 berkurang tepat 2 unit', function () {",
+                                    "    const before = Number(pm.environment.get('stok_before_checkout'));",
+                                    "    pm.expect(json.data.stok).to.eql(before - 2);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Checkout Idempotent Replay (Key Sama)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{kasir_token}}",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Idempotency-Key",
+                                "value": "{{idempotency_key}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/transaksi",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "transaksi"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"metode_bayar\": \"TUNAI\",\n    \"bayar\": 200000,\n    \"items\": [\n        {\n            \"produk_id\": 1,\n            \"qty\": 2\n        },\n        {\n            \"produk_id\": 4,\n            \"qty\": 1\n        }\n    ]\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(200);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Idempotent replay mengembalikan transaksi lama tanpa potong stok ulang', function () {",
+                                    "    pm.expect(json.message).to.eql('Idempotent replay');",
+                                    "    pm.expect(json.meta.idempotent_replay).to.eql(true);",
+                                    "    pm.expect(String(json.data.id)).to.eql(String(pm.environment.get('created_transaksi_id')));",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Riwayat Transaksi",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{kasir_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/transaksi?page=1&per_page=10",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "transaksi"
+                            ],
+                            "query": [
+                                {
+                                    "key": "page",
+                                    "value": "1"
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "10"
+                                }
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(200);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Riwayat transaksi memuat data dan pagination', function () {",
+                                    "    pm.expect(json.data).to.be.an('array').and.not.be.empty;",
+                                    "    pm.expect(json.meta).to.have.property('total');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Detail Transaksi (Data Struk 80mm)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{kasir_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/transaksi/{{created_transaksi_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "transaksi",
+                                "{{created_transaksi_id}}"
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(200);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Detail transaksi memuat daftar items', function () {",
+                                    "    pm.expect(json.data.items).to.be.an('array').with.lengthOf(2);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Void Transaksi (Supervisor)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{supervisor_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/transaksi/{{created_transaksi_id}}/void",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "transaksi",
+                                "{{created_transaksi_id}}",
+                                "void"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"alasan\": \"Pengujian void oleh Supervisor via Postman\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(200);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Transaksi berubah menjadi VOID dan stok dikembalikan', function () {",
+                                    "    pm.expect(json.data.status).to.eql('VOID');",
+                                    "    pm.expect(json.data.returned_items).to.be.an('array').with.lengthOf(2);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Verifikasi Stok Produk #1 Kembali Utuh Pasca Void",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{supervisor_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/produk/1",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "produk",
+                                "1"
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(200);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Stok produk #1 kembali sama seperti sebelum checkout', function () {",
+                                    "    const before = Number(pm.environment.get('stok_before_checkout'));",
+                                    "    pm.expect(json.data.stok).to.eql(before);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "05-Dashboard-Logs",
+            "item": [
+                {
+                    "name": "Dashboard Summary & Low-Stock Alerts",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{supervisor_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/dashboard/summary",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "dashboard",
+                                "summary"
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(200);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Dashboard summary memuat metrik omzet dan low_stock_products', function () {",
+                                    "    pm.expect(json.data).to.have.property('omzet_hari_ini');",
+                                    "    pm.expect(json.data.low_stock_products).to.be.an('array');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Monitor Log Integrasi (50 Terbaru)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/logs/integration?limit=50",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "logs",
+                                "integration"
+                            ],
+                            "query": [
+                                {
+                                    "key": "limit",
+                                    "value": "50"
+                                }
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(200);",
+                                    "    pm.expect(json.status).to.eql(true);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Log integrasi mencatat INBOUND_API / OUTBOUND_WEBHOOK', function () {",
+                                    "    pm.expect(json.data).to.be.an('array').and.not.be.empty;",
+                                    "    pm.expect(json.data[0]).to.include.keys('request_id', 'direction', 'endpoint', 'http_status', 'duration_ms');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "06-Negative-Security-Tests",
+            "item": [
+                {
+                    "name": "Login Password Salah (401)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/auth/login",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "login"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"email\": \"kasir@gudang.com\",\n    \"password\": \"password-salah\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 401', function () {",
+                                    "    pm.response.to.have.status(401);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(401);",
+                                    "    pm.expect(json.status).to.eql(false);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Akses Endpoint Protected Tanpa Token (401)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/auth/me",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "me"
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 401', function () {",
+                                    "    pm.response.to.have.status(401);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(401);",
+                                    "    pm.expect(json.status).to.eql(false);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "RBAC: Kasir Tambah Produk Ditolak (403)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{kasir_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/produk",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "produk"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"kategori_id\": 1,\n    \"kode_produk\": \"PRD-FORBID\",\n    \"nama_produk\": \"Tidak Boleh Masuk\",\n    \"harga_beli\": 1000,\n    \"harga_jual\": 2000,\n    \"stok\": 5\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 403', function () {",
+                                    "    pm.response.to.have.status(403);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(403);",
+                                    "    pm.expect(json.status).to.eql(false);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "RBAC: Kasir Void Transaksi Ditolak (403)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{kasir_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/transaksi/{{created_transaksi_id}}/void",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "transaksi",
+                                "{{created_transaksi_id}}",
+                                "void"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"alasan\": \"Percobaan ilegal oleh kasir\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 403', function () {",
+                                    "    pm.response.to.have.status(403);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(403);",
+                                    "    pm.expect(json.status).to.eql(false);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Checkout Tanpa Header Idempotency-Key (400)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{kasir_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/transaksi",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "transaksi"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"metode_bayar\": \"TUNAI\",\n    \"bayar\": 50000,\n    \"items\": [\n        {\n            \"produk_id\": 1,\n            \"qty\": 1\n        }\n    ]\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 400', function () {",
+                                    "    pm.response.to.have.status(400);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(400);",
+                                    "    pm.expect(json.status).to.eql(false);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Checkout Validasi Gagal qty=0 (422)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{kasir_token}}",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Idempotency-Key",
+                                "value": "{{idempotency_key}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/transaksi",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "transaksi"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"metode_bayar\": \"TUNAI\",\n    \"bayar\": 50000,\n    \"items\": [\n        {\n            \"produk_id\": 1,\n            \"qty\": 0\n        }\n    ]\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "function generateUuidV4() {",
+                                    "    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {",
+                                    "        const r = Math.random() * 16 | 0;",
+                                    "        const v = c === 'x' ? r : (r & 0x3 | 0x8);",
+                                    "        return v.toString(16);",
+                                    "    });",
+                                    "}",
+                                    "pm.environment.set('idempotency_key', generateUuidV4());"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 422', function () {",
+                                    "    pm.response.to.have.status(422);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(422);",
+                                    "    pm.expect(json.status).to.eql(false);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Error validasi field items.0.qty dikembalikan', function () {",
+                                    "    pm.expect(json.errors).to.be.an('object');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Checkout Atomic Rollback Stok Kurang (409)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{kasir_token}}",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Idempotency-Key",
+                                "value": "{{idempotency_key}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/transaksi",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "transaksi"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"metode_bayar\": \"TUNAI\",\n    \"bayar\": 999999999,\n    \"items\": [\n        {\n            \"produk_id\": 1,\n            \"qty\": 1\n        },\n        {\n            \"produk_id\": 4,\n            \"qty\": 99999\n        }\n    ]\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "function generateUuidV4() {",
+                                    "    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {",
+                                    "        const r = Math.random() * 16 | 0;",
+                                    "        const v = c === 'x' ? r : (r & 0x3 | 0x8);",
+                                    "        return v.toString(16);",
+                                    "    });",
+                                    "}",
+                                    "pm.environment.set('idempotency_key', generateUuidV4());"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 409', function () {",
+                                    "    pm.response.to.have.status(409);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(409);",
+                                    "    pm.expect(json.status).to.eql(false);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});",
+                                    "pm.test('Konflik stok mengembalikan detail produk & stok_tersedia', function () {",
+                                    "    pm.expect(json.errors).to.have.property('stok_tersedia');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Detail Produk Tidak Ditemukan (404)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{kasir_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/produk/999999",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "produk",
+                                "999999"
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('HTTP status is 404', function () {",
+                                    "    pm.response.to.have.status(404);",
+                                    "});",
+                                    "const json = pm.response.json();",
+                                    "pm.test('JSON envelope mengikuti struktur baku 6 key', function () {",
+                                    "    pm.expect(json).to.have.all.keys('code', 'status', 'message', 'data', 'errors', 'meta');",
+                                    "    pm.expect(json.code).to.eql(404);",
+                                    "    pm.expect(json.status).to.eql(false);",
+                                    "    pm.expect(json.message).to.be.a('string').and.not.be.empty;",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

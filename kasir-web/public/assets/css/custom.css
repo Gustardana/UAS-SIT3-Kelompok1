@@ -1,0 +1,277 @@
+/* Tema Khusus kasir-web (Tabler UI Override)
+ * Aksen Utama: Forest Green (#1b5e20)
+ * Peringatan Low-Stock: Amber (#d97706)
+ * Error / Void: Red (#d63939)
+ * Latar Bersih: #f6f8fb
+ */
+
+:root {
+  --tblr-primary: #1b5e20;
+  --tblr-primary-rgb: 27, 94, 32;
+  --tblr-primary-darken: #144a18;
+  --tblr-link-color: #1b5e20;
+  --tblr-link-hover-color: #144a18;
+  --tblr-body-bg: #f6f8fb;
+  --app-warning: #d97706;
+  --app-danger: #d63939;
+  --app-sidebar-bg: #112418;
+  --app-sidebar-active: rgba(255, 255, 255, 0.14);
+}
+
+body {
+  background-color: var(--tblr-body-bg);
+}
+
+/* Aksesibilitas fokus keyboard */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--tblr-primary);
+  outline-offset: 2px;
+}
+
+/* Sidebar vertikal bernuansa Forest Slate */
+.navbar-vertical.app-sidebar {
+  background-color: var(--app-sidebar-bg);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.app-sidebar .navbar-brand {
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.app-sidebar .nav-link {
+  color: rgba(255, 255, 255, 0.82);
+  border-radius: 6px;
+  margin: 2px 10px;
+  padding: 0.55rem 0.85rem;
+  min-height: 40px;
+}
+
+.app-sidebar .nav-link:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.app-sidebar .nav-link.active {
+  color: #ffffff;
+  background-color: var(--tblr-primary);
+  font-weight: 600;
+}
+
+.app-sidebar .nav-section-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.48);
+  padding: 0.75rem 1.25rem 0.25rem;
+}
+
+/* Tombol utama Forest Green */
+.btn-primary {
+  --tblr-btn-bg: #1b5e20;
+  --tblr-btn-border-color: #1b5e20;
+  --tblr-btn-hover-bg: #144a18;
+  --tblr-btn-hover-border-color: #144a18;
+  --tblr-btn-active-bg: #0f3a13;
+  --tblr-btn-active-border-color: #0f3a13;
+}
+
+/* Badge semantik kontras tinggi (WCAG AA+) */
+.badge-low-stock {
+  background-color: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f59e0b;
+  font-weight: 600;
+}
+
+.badge-stock-ok {
+  background-color: #dcfce7;
+  color: #14532d;
+  border: 1px solid #86efac;
+  font-weight: 600;
+}
+
+.badge-stock-empty,
+.badge-void {
+  background-color: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #f87171;
+  font-weight: 600;
+}
+
+.badge-paid {
+  background-color: #dcfce7;
+  color: #14532d;
+  border: 1px solid #4ade80;
+  font-weight: 600;
+}
+
+.text-warning-accent {
+  color: var(--app-warning) !important;
+}
+
+.text-danger-accent {
+  color: var(--app-danger) !important;
+}
+
+/* Indikator status API di topbar */
+.api-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  background-color: #ffffff;
+  border: 1px solid #d9e1e8;
+}
+
+/* POS Kasir Split-Screen */
+.pos-cart-sticky {
+  position: sticky;
+  top: 1rem;
+}
+
+.pos-product-card {
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  border: 1px solid #dce3ea;
+}
+
+.pos-product-card:hover {
+  border-color: var(--tblr-primary);
+  box-shadow: 0 2px 8px rgba(27, 94, 32, 0.08);
+}
+
+.pos-product-card.is-out-of-stock {
+  opacity: 0.65;
+  background-color: #f8fafc;
+}
+
+.pos-qty-btn {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0.25rem 0.5rem;
+}
+
+/* Struk 80mm Termal & Cetak Browser */
+.struk-paper {
+  width: 80mm;
+  max-width: 100%;
+  margin: 0 auto;
+  background-color: #ffffff;
+  color: #111827;
+  padding: 14px 12px;
+  border: 1px dashed #cbd5e1;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.struk-divider {
+  border-top: 1px dashed #475569;
+  margin: 8px 0;
+}
+
+.struk-void-stamp {
+  border: 2px solid #d63939;
+  color: #d63939;
+  font-weight: 700;
+  text-align: center;
+  padding: 4px;
+  margin: 6px 0;
+  letter-spacing: 0.08em;
+}
+
+@media print {
+  @page {
+    size: 80mm auto;
+    margin: 2mm;
+  }
+
+  body,
+  .page,
+  .page-wrapper,
+  .page-body,
+  .container-xl {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .struk-paper {
+    width: 76mm !important;
+    border: none !important;
+    box-shadow: none !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .pos-cart-sticky {
+    position: static;
+  }
+}
+
+/* Split-Screen Login Cover */
+.login-split-page {
+  min-height: 100vh;
+}
+
+.login-form-panel {
+  border-top: 3px solid var(--tblr-primary);
+}
+
+.login-brand-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background-color: var(--tblr-primary);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+
+.login-input-lg {
+  min-height: 44px;
+}
+
+.login-cover-panel {
+  position: relative;
+  min-height: 100vh;
+  background-color: #112418;
+  overflow: hidden;
+}
+
+.login-cover-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.login-cover-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(17, 36, 24, 0.08) 45%, rgba(17, 36, 24, 0.84) 100%);
+}
+
+.login-cover-caption {
+  position: relative;
+  z-index: 2;
+  max-width: 460px;
+  color: #ffffff;
+}
+

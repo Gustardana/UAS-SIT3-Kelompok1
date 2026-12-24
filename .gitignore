@@ -1,0 +1,29 @@
+# IDE & OS local files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Environment secrets (gunakan .env.example sebagai template)
+gudang-api/.env
+kasir-web/.env
+
+# Composer dependencies & PHPUnit build cache
+gudang-api/vendor/
+kasir-web/vendor/
+gudang-api/build/
+kasir-web/build/
+
+# Runtime logs, sessions, debugbar & cache CI4
+gudang-api/writable/logs/*.log
+kasir-web/writable/logs/*.log
+gudang-api/writable/debugbar/*.json
+kasir-web/writable/debugbar/*.json
+gudang-api/writable/session/*
+kasir-web/writable/session/*
+!gudang-api/writable/session/index.html
+!kasir-web/writable/session/index.html
+gudang-api/writable/cache/*
+kasir-web/writable/cache/*
+!gudang-api/writable/cache/index.html
+!kasir-web/writable/cache/index.html

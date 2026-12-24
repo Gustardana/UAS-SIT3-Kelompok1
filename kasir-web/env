@@ -1,0 +1,27 @@
+#--------------------------------------------------------------------
+# Example Environment Configuration - kasir-web (REST Client :8081)
+# Salin file ini menjadi .env sebelum menjalankan aplikasi.
+# Catatan: kasir-web TIDAK menggunakan database lokal.
+#--------------------------------------------------------------------
+
+CI_ENVIRONMENT = development
+
+app.baseURL = 'http://localhost:8081/'
+app.indexPage = ''
+app.appTimezone = 'Asia/Jakarta'
+app.forceGlobalSecureRequests = false
+app.CSPEnabled = false
+
+session.driver = 'CodeIgniter\Session\Handlers\FileHandler'
+session.cookieName = 'kasir_web_session'
+security.cookieName = 'kasir_csrf_cookie'
+security.tokenName = 'kasir_csrf_token'
+
+API_BASE_URL = 'http://localhost:8080/api/v1'
+API_TIMEOUT = 10
+API_CONNECT_TIMEOUT = 3
+API_MAX_RETRIES = 2
+
+UI_USE_LOCAL_ASSETS = true
+
+logger.threshold = 4
