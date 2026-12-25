@@ -23,6 +23,17 @@ class ScannerController extends BaseController
     }
 
     /**
+     * Menyediakan token CSRF segar bila tab scanner HP dipulihkan dari cache browser.
+     */
+    public function csrf(): ResponseInterface
+    {
+        return $this->response->setJSON([
+            'ok'         => true,
+            'csrf_token' => csrf_hash(),
+        ]);
+    }
+
+    /**
      * Membuat atau mengambil ulang kode pairing 6-digit untuk sesi kasir/admin di laptop.
      */
     public function pair(): ResponseInterface

@@ -601,41 +601,53 @@ document.addEventListener('DOMContentLoaded', function () {
   const pairEndpoint    = '<?= esc(site_url('scanner/pair')) ?>';
   const pollEndpoint    = '<?= esc(site_url('scanner/poll')) ?>';
 
-  let hpPollTimer = null;
-  let hpLastSeq   = 0;
+  let hpPollTimer  = null;
+  let hpPollActive = false;
+  let hpLastSeq    = 0;
 
-  function startPosHpPolling() {
-    if (hpPollTimer) clearInterval(hpPollTimer);
-    hpPollTimer = setInterval(async function () {
-      try {
-        const resp = await fetch(pollEndpoint + '?after=' + hpLastSeq, {
-          headers: { 'Accept': 'application/json' }
-        });
-        if (!resp.ok) return;
+  async function runPosHpPoll() {
+    if (!hpPollActive) return;
+    try {
+      const resp = await fetch(pollEndpoint + '?after=' + hpLastSeq, {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Accept': 'application/json' }
+      });
+      if (resp.ok) {
         const json = await resp.json();
-        if (!json.ok) return;
+        if (json && json.ok) {
+          if (hpConnState) {
+            if (json.connected) {
+              hpConnState.className = 'badge bg-success text-white';
+              hpConnState.textContent = 'HP Terhubung';
+            } else {
+              hpConnState.className = 'badge bg-warning-lt text-warning';
+              hpConnState.textContent = 'Menunggu HP...';
+            }
+          }
 
-        if (hpConnState) {
-          if (json.connected) {
-            hpConnState.className = 'badge bg-success text-white';
-            hpConnState.textContent = 'HP Terhubung';
-          } else {
-            hpConnState.className = 'badge bg-warning-lt text-warning';
-            hpConnState.textContent = 'Menunggu HP...';
+          if (Array.isArray(json.events) && json.events.length > 0) {
+            json.events.forEach(function (ev) {
+              const seq = parseInt(ev.seq || '0', 10);
+              if (seq > hpLastSeq) {
+                hpLastSeq = seq;
+                addProductByBarcode(ev.code || '');
+              }
+            });
           }
         }
+      }
+    } catch (e) {}
 
-        if (Array.isArray(json.events) && json.events.length > 0) {
-          json.events.forEach(function (ev) {
-            const seq = parseInt(ev.seq || '0', 10);
-            if (seq > hpLastSeq) {
-              hpLastSeq = seq;
-              addProductByBarcode(ev.code || '');
-            }
-          });
-        }
-      } catch (e) {}
-    }, 750);
+    if (hpPollActive) {
+      hpPollTimer = setTimeout(runPosHpPoll, 1000);
+    }
+  }
+
+  function startPosHpPolling() {
+    if (hpPollTimer) clearTimeout(hpPollTimer);
+    hpPollActive = true;
+    hpPollTimer = setTimeout(runPosHpPoll, 1000);
   }
 
   if (pairHpBtn) {

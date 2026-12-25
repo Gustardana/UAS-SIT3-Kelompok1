@@ -47,6 +47,7 @@
       <div id="pair-error" class="alert alert-danger py-2 px-3 small d-none"></div>
 
       <form id="pair-form" autocomplete="off">
+        <?= csrf_field() ?>
         <div class="mb-3">
           <label class="form-label text-light" for="input-pin">Kode Pairing (6 Digit)</label>
           <input
@@ -105,10 +106,12 @@
   <script src="<?= esc(ui_asset_url('html5_qrcode_js')) ?>"></script>
   <script>
   document.addEventListener('DOMContentLoaded', function () {
-    const csrfToken    = document.querySelector('meta[name="csrf-token"]')?.content || '';
-    const verifyUrl    = '<?= esc(site_url('scanner/verify')) ?>';
-    const pushUrl      = '<?= esc(site_url('scanner/push')) ?>';
-    const heartbeatUrl = '<?= esc(site_url('scanner/heartbeat')) ?>';
+    let csrfToken      = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const csrfName     = '<?= esc(csrf_token()) ?>';
+    const csrfUrl      = '/scanner/csrf';
+    const verifyUrl    = '/scanner/verify';
+    const pushUrl      = '/scanner/push';
+    const heartbeatUrl = '/scanner/heartbeat';
 
     const pairPanel    = document.getElementById('pair-panel');
     const scanPanel    = document.getElementById('scan-panel');
@@ -182,16 +185,46 @@
       }).join('');
     }
 
-    async function postJson(url, body) {
+    async function refreshCsrf() {
+      const r = await fetch(csrfUrl, {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Accept': 'application/json' }
+      });
+      if (!r.ok) return false;
+      const j = await r.json();
+      if (j && j.csrf_token) {
+        csrfToken = j.csrf_token;
+        return true;
+      }
+      return false;
+    }
+
+    async function postJson(url, body, allowRetry = true) {
+      const payload = Object.assign({}, body);
+      payload[csrfName] = csrfToken;
+
       const resp = await fetch(url, {
         method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
           'X-CSRF-TOKEN': csrfToken
         },
-        body: JSON.stringify(body)
+        body: JSON.stringify(payload)
       });
+
+      const contentType = (resp.headers.get('content-type') || '').toLowerCase();
+      if (!contentType.includes('application/json') || resp.status === 403) {
+        if (allowRetry && await refreshCsrf()) {
+          return postJson(url, body, false);
+        }
+        throw new Error('Respons server bukan JSON (HTTP ' + resp.status + '). Coba muat ulang halaman.');
+      }
+
       return { status: resp.status, data: await resp.json() };
     }
 
@@ -296,7 +329,8 @@
         startHeartbeat();
         await startCamera();
       } catch (err) {
-        pairError.textContent = 'Tidak dapat terhubung ke server kasir laptop.';
+        const detail = (err && err.message) ? ' (' + err.message + ')' : '';
+        pairError.textContent = 'Tidak dapat terhubung ke server kasir laptop' + detail + '. Pastikan kabel USB & Port Forwarding 8081 masih aktif, lalu coba tekan tombol lagi.';
         pairError.classList.remove('d-none');
       } finally {
         pairBtn.disabled = false;

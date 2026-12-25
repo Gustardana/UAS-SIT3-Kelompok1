@@ -12,6 +12,7 @@ $routes->post('logout', 'AuthController::logout', ['filter' => 'webauth']);
 
 // Remote Live Scanner HP (pairing via 6-digit PIN + CSRF)
 $routes->get('scanner', 'ScannerController::index');
+$routes->get('scanner/csrf', 'ScannerController::csrf');
 $routes->post('scanner/verify', 'ScannerController::verify');
 $routes->post('scanner/push', 'ScannerController::push');
 $routes->post('scanner/heartbeat', 'ScannerController::heartbeat');

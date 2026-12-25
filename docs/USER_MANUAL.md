@@ -8,8 +8,8 @@
 | **Mata Kuliah** | Sistem Informasi Terintegrasi |
 | **Dosen Pengampu** | Pak Dahriansyah |
 | **Penulis** | Kelompok 1 — Ketua: **Muhammad Gusti Rivaldi** (`23220006`), Anggota: **Reza Dwi Maulana** (`23220378`) |
-| **Versi Dokumen** | `1.0.0` (Release Siap Demo UAS) |
-| **Tanggal Penyusunan** | 19 Desember 2026 |
+| **Versi Dokumen** | `1.1.0` (Release Siap Demo UAS + Scanner HP USB & Thermal 58mm) |
+| **Tanggal Penyusunan** | 25 Desember 2026 |
 | **Target Pengumpulan** | 4 Januari 2027 |
 
 ---
@@ -32,25 +32,28 @@ Aplikasi terdiri dari dua layanan CodeIgniter 4 yang wajib dijalankan bersamaan:
 ## 3. Panduan Operasional Per Peran
 
 ### 3.1 Peran Kasir (`kasir@gudang.com`)
-Fokus operasional: pelayanan transaksi POS multi-item, penerimaan pembayaran, dan pencetakan struk `80mm`.
+Fokus operasional: pelayanan transaksi POS multi-item, scan barcode langsung (webcam laptop maupun **Scanner HP Live via USB**), penerimaan pembayaran, dan pencetakan struk **Thermal 58mm (ESC/POS)** maupun **Browser/80mm**.
 
 1. **Login ke Sistem:**
    - Buka `http://localhost:8081/login`.
-   - Pastikan indikator di bawah kartu login berstatus **Server Gudang Online**.
-   - Masukkan `kasir@gudang.com` dan `password123`, lalu klik **Masuk ke Aplikasi**.
+   - Masukkan `kasir@gudang.com` dan `password123`, lalu klik **Masuk**. *(Bila Server Gudang belum aktif, peringatan ramah akan otomatis tampil sebelum login.)*
 2. **Memantau Dashboard:**
    - Halaman **Dashboard** menampilkan omzet hari ini (`PAID`), jumlah transaksi, produk aktif, produk stok menipis, serta 5 transaksi terakhir.
-   - Indikator status koneksi `Gudang API: Online (XX ms)` selalu tampil di pojok kanan atas (`topbar`).
+   - Indikator status koneksi `Server Gudang Online (XX ms)` selalu tampil di pojok kanan atas (`topbar`).
 3. **Proses Checkout POS Multi-Item (`/pos`):**
    - Klik menu **POS Kasir** di sidebar kiri.
    - Pada kolom kiri (**Katalog Produk**), cari produk berdasarkan kode SKU/nama atau saring berdasarkan kategori. Perhatikan badge stok (Hijau = aman, Kuning/Amber = menipis, Merah = habis).
-   - Klik **+ Tambah** pada satu atau beberapa produk untuk memasukkannya ke **Keranjang Belanja** (kolom kanan), atau gunakan tombol **Scan Barcode** (mendukung *Kamera Live* laptop, *Foto Kamera HP*, maupun scanner USB + `Enter` di kotak pencarian) untuk menambah barang otomatis berdasarkan SKU/barcode.
+   - Tambahkan item ke **Keranjang Belanja** (kolom kanan) dengan salah satu cara:
+     - Klik **+ Tambah** pada kartu produk,
+     - Ketik/tembak kode SKU lalu tekan `Enter` pada kotak pencarian, atau
+     - Klik **Scan Barcode** → pilih **Kamera Laptop**, **Scanner HP (USB)** *(menampilkan kode pairing 6 digit untuk menghubungkan kamera HP secara live)*, atau **Dari Foto**.
    - Atur jumlah pembelian menggunakan tombol `-` / `+` (sistem membatasi qty sesuai stok tersedia) atau hapus item dengan tombol `x`.
    - Pilih **Metode Pembayaran** (`TUNAI`, `QRIS`, atau `TRANSFER`). Untuk `TUNAI`, isi **Nominal Bayar** dan kembalian akan dihitung otomatis. Untuk `QRIS`/`TRANSFER`, nominal bayar terisi otomatis pas sesuai total belanja.
    - Klik **Proses Checkout**. Sistem otomatis mengirimkan header `Idempotency-Key` (UUID unik) untuk mencegah transaksi ganda bila tombol terklik berulang atau terjadi gangguan jaringan.
-4. **Cetak Struk `80mm` (`/transaksi/struk/{id}`):**
-   - Setelah checkout sukses, aplikasi otomatis mengarahkan ke halaman Struk `80mm`.
-   - Klik **Cetak Struk (80mm)** untuk mencetak lewat dialog printer browser (`window.print()`); navigasi dan tombol aksi otomatis disembunyikan saat mencetak (`d-print-none`).
+4. **Cetak Struk Thermal 58mm & Browser (`/transaksi/struk/{id}`):**
+   - Setelah checkout sukses, aplikasi otomatis mengarahkan ke halaman Struk Transaksi.
+   - **Cetak Struk Thermal (1-Klik via Bluetooth COM / USB):** Klik **`Cetak Struk Thermal`** untuk mengirim byte ESC/POS 58mm (32 kolom) langsung ke printer thermal (seperti `POS58BT` / `RPP02N`) tanpa perlu install driver printer Windows. Cukup pilih port COM Bluetooth sekali di awal; cetak berikutnya langsung keluar dalam 1 klik *(gunakan tombol ikon gerigi ⚙️ di sebelahnya untuk mengganti port COM)*.
+   - **Bluetooth (BLE) / Cetak Browser:** Tersedia tombol **`Bluetooth (BLE)`** (Web Bluetooth langsung) dan **`Cetak Browser`** (`window.print()`, navigasi otomatis tersembunyi melalui `d-print-none`).
 5. **Riwayat Transaksi (`/transaksi`) & Logout:**
    - Gunakan menu **Riwayat Transaksi** untuk menyaring transaksi berdasarkan tanggal, status (`PAID`/`VOID`), atau kode transaksi, lalu klik **Struk** untuk mencetak ulang.
    - Klik tombol **Logout** di topbar setelah selesai bertugas agar Bearer Token langsung dicabut (`revoked_at`) di server.
@@ -109,34 +112,69 @@ Fokus operasional: pengawasan menyeluruh (gabungan hak akses **Admin Gudang** + 
 
 ---
 
-## 5. Skenario Demo 5 Menit (Presentasi UAS)
+## 5. Panduan Setup Perangkat Fisik (Scanner HP USB & Printer Thermal 58mm)
 
-Gunakan alur berikut saat presentasi di depan **Pak Dahriansyah** agar seluruh kekuatan arsitektur integrasi terlihat ringkas, terukur, dan meyakinkan:
+Bagian ini opsional namun sangat direkomendasikan saat presentasi UAS agar alur kasir terlihat seperti sistem ritel nyata (**100% lokal, tanpa hosting, tanpa aplikasi pihak ketiga, dan tanpa install driver printer**).
 
-### Pra-Demo (30 Detik Sebelum Presentasi)
-1. Reset data demo agar kondisi bersih:
+### 5.1 Menghubungkan HP Android sebagai Live Barcode Scanner (via Kabel USB)
+1. **Di HP Android (cukup sekali):** Aktifkan *Developer Options* (ketuk *Build Number* 7x di Tentang Ponsel) → nyalakan **USB Debugging**.
+2. **Colok kabel USB data** dari HP ke laptop → ketuk **Izinkan / Allow** jika muncul popup izin USB Debugging di layar HP.
+3. **Di Google Chrome laptop:**
+   - Buka tab baru dan ketik **`chrome://inspect/#devices`**.
+   - Pastikan nama HP muncul di daftar *Remote Target*.
+   - Klik tombol **`Port forwarding...`** → isi **Port:** `8081` dan **IP address & port:** `localhost:8081` → centang **`Enable port forwarding`** → klik **`Done`**.
+   - **PENTING:** **Jangan tutup tab `chrome://inspect/#devices`** selama HP digunakan sebagai scanner (jika tab ditutup, port forwarding berhenti).
+4. **Pairing ke Layar Laptop:**
+   - Di laptop (`POS Kasir` → **Scan Barcode** atau `Produk` → **Tambah Produk** → ikon Barcode), klik tombol **`Scanner HP (USB)`** → muncul **6 digit Kode Pairing** (berlaku 2 jam).
+   - Di Chrome HP, buka **`http://localhost:8081/scanner`** → masukkan **6 digit Kode Pairing** → klik **`Hubungkan & Mulai Scan Live`** → izinkan akses kamera.
+   - Modal di laptop boleh ditutup; indikator hijau **`Scanner HP: XXX XXX`** tetap aktif di sudut Keranjang POS. Setiap barcode yang diarahkan ke kamera HP akan berbunyi ***BEEP!*** dan langsung masuk otomatis ke layar laptop.
+
+### 5.2 Menghubungkan Printer Thermal Bluetooth 58mm (`POS58BT` / `RPP02N`)
+1. Nyalakan printer thermal (pastikan kertas 58mm terpasang dengan posisi thermal menghadap ke head cetak).
+2. Di Windows laptop: buka **Settings → Bluetooth & devices → Add device → Bluetooth** → pilih **`POS58BT`** / **`RPP02N`** → masukkan PIN **`0000`** *(atau `1234`)* hingga status **Paired**.
+   *(Catatan: keterangan **"Driver is unavailable"** di Windows Bluetooth adalah normal dan **tidak perlu** menginstall driver apa pun—Windows sudah otomatis membuatkan port Bluetooth Serial `COM`.)*
+3. **Izin 1x di Chrome (sebelum maju presentasi):**
+   - Buka salah satu halaman struk (`/transaksi/struk/1`) di Chrome → klik **`Cetak Struk Thermal`** → pilih **`Standard Serial over Bluetooth link (COM...)`** *(bila ada 2 port COM, pilih port Outgoing; jika gagal, klik ikon gerigi ⚙️ di samping tombol cetak untuk memilih port satunya)* → klik **Connect**.
+   - Setelah sekali izin tersebut, Chrome mengingat port printer secara otomatis sehingga seluruh cetak berikutnya cukup **1 klik tanpa popup**!
+
+---
+
+## 6. Skenario Demo 5 Menit (Presentasi UAS)
+
+Gunakan alur berikut saat presentasi di depan **Pak Dahriansyah** agar seluruh kekuatan arsitektur integrasi dan perangkat keras terlihat ringkas, terukur, dan meyakinkan:
+
+### Pra-Demo (2 Menit Sebelum Giliran Presentasi)
+1. Nyalakan **MySQL** di XAMPP Control Panel, lalu reset data demo agar kondisi bersih:
    ```powershell
    cd gudang-api; php spark migrate:refresh; php spark db:seed DemoSeeder
    ```
-2. Pastikan dua terminal berjalan bersamaan (`gudang-api` di `:8080`, `kasir-web` di `:8081`) dan `UI_USE_LOCAL_ASSETS=true` aktif (aman meski ruangan tanpa internet).
-3. Buka browser pada `http://localhost:8081/login`.
+2. Jalankan 2 terminal bersamaan:
+   - Terminal 1: `cd gudang-api; php spark serve --port 8080`
+   - Terminal 2: `cd kasir-web; php spark serve --port 8081`
+3. Pastikan `UI_USE_LOCAL_ASSETS=true` aktif pada `kasir-web/.env` (100% aman walau ruangan tanpa internet).
+4. Siapkan hardware demo:
+   - Tab `chrome://inspect/#devices` terbuka dengan Port Forwarding `8081 -> localhost:8081` (lampu hijau aktif) + HP sudah membuka `http://localhost:8081/scanner`.
+   - Printer thermal `POS58BT` / `RPP02N` menyala dengan kertas 58mm siap cetak (sudah pernah 1x diizinkan di Chrome).
+   - Siapkan 1 produk fisik nyata ber-barcode di tangan (misal snack/minuman atau barang pribadi seperti Wireless Pointer).
+5. Buka tab utama browser pada `http://localhost:8081/login`.
 
 ### Urutan Klik Demo (5 Menit)
 
 | Waktu | Tahap Demo | Aksi yang Dilakukan | Poin Arsitektur yang Ditekankan ke Dosen |
 | :---: | :--- | :--- | :--- |
-| **0:00 - 0:45** | **1. Login & Status Integrasi** | Tunjukkan halaman `/login` dengan indikator **Server Gudang Online (XX ms)** -> login sebagai **`kasir@gudang.com`** -> tunjukkan Dashboard KPI & tabel **Produk Stok Menipis** (`4` SKU awal) + konfirmasi `kasir-web` **0 database lokal**. | Pemisahan tegas REST Server (`:8080`) vs REST Client (`:8081`), Bearer Token auth, dan live health check `/api/v1/health`. |
-| **0:45 - 1:45** | **2. POS Multi-Item Checkout & Struk 80mm** | Buka **POS Kasir** -> tambahkan 2 produk berbeda: `PRD-001` (qty `2`) dan `PRD-004` (`Sirup Gula Aren`, stok `3`, qty `1`) -> tunjukkan kalkulasi total & kembalian otomatis + UUID `Idempotency-Key` -> pilih `TUNAI`, isi bayar `Rp 200.000` -> klik **Proses Checkout** -> Struk `80mm` tampil -> klik **Cetak Struk** (tunjukkan preview print bersih). | Transaksi atomik multi-item (`DB Transaction` + `FOR UPDATE`), kalkulasi harga di sisi server, anti double-submit `Idempotency-Key`, dan struk termal siap cetak. |
-| **1:45 - 2:45** | **3. Kartu Stok, Restock & Low-Stock Webhook** | Logout Kasir -> login sebagai **`admin@gudang.com`** -> tunjukkan menu inventaris muncul (RBAC) -> buka **Kartu Stok** (tunjukkan entri `OUT` otomatis) -> buka **Monitor Log Integrasi** -> soroti catatan `INBOUND_API` (`POST /api/v1/transaksi -> 201`) **dan** `OUTBOUND_WEBHOOK` (`[SIMULASI_OFFLINE] Low-Stock Alert: Sirup Gula Aren stok=2 <= min_stok=5`) -> lakukan Restock `+10` pada `PRD-004`. | Audit trail menyeluruh (`stok_mutasi` & `integration_logs`) serta integrasi *Low-Stock Webhook* yang aman di luar commit transaksi. |
-| **2:45 - 3:45** | **4. RBAC & Void Transaksi (Supervisor)** | Logout Admin -> login sebagai **`supervisor@gudang.com`** -> buka **Riwayat Transaksi** -> tunjukkan tombol **Void** (hanya muncul bagi Supervisor) -> klik **Void** pada transaksi tadi -> isi alasan -> konfirmasi -> tunjukkan status berubah **`VOID`** dan cek di **Kartu Stok** bahwa stok `PRD-001` & `PRD-004` bertambah kembali lewat `VOID_RETURN`. | Penegakan RBAC berlapis (UI + `RoleFilter` API) dan integritas pengembalian stok atomik. |
-| **3:45 - 4:30** | **5. Simulasi Server Down (Fault Resilience)** | Hentikan sementara terminal `gudang-api` (`Ctrl+C` pada port `8080`) -> muat ulang halaman **Dashboard** atau **Master Produk** di `kasir-web` (`:8081`) -> tunjukkan badge topbar berubah merah (**Gudang API: Offline**) dan muncul alert ramah tanpa error PHP/crash -> jalankan lagi `php spark serve --port 8080` -> refresh kembali menjadi **Online**. | Ketangguhan REST Client (`ApiClient` timeout/retry + *offline short-circuit* + graceful degradation). |
-| **4:30 - 5:00** | **6. Bukti Automated Verification** | Pada terminal `gudang-api`, jalankan `php spark test --testdox` -> tunjukkan **`OK (12 tests, 361 assertions)`** (Auth, RBAC `403`, Checkout, Idempotency Replay, Atomic Rollback `409`, Void). | Verifikasi kontrak API otomatis & terukur (bukan sekadar uji manual). |
+| **0:00 - 0:45** | **1. Arsitektur Dual-App & Login** | Tunjukkan halaman `/login` Sinar Niaga -> login sebagai **`admin@gudang.com`** (`password123`) -> tunjukkan Dashboard KPI, indikator hijau **Server Gudang Online (XX ms)**, serta tabel **Produk Stok Menipis** (`4` SKU awal) sambil menegaskan bahwa `kasir-web` memiliki **0 database lokal**. | Pemisahan tegas REST Server (`:8080`) vs REST Client (`:8081`), Bearer Token auth, dan live health check `/api/v1/health`. |
+| **0:45 - 1:45** | **2. Master Produk + Scanner HP Live + API Eksternal** | Buka **Produk → Tambah Produk** → klik ikon **Barcode** → klik **`Scanner HP (USB)`** → masukkan PIN di HP → **scan barang fisik pakai kamera HP** (*BEEP!*) → tunjukkan kode otomatis terisi di laptop dan lookup otomatis ke **Open Food Facts API** *(isi nama manual jika bukan produk makanan)* → isi harga, **`Stok Awal = 10`**, **`Min. Stok = 3`** → **Simpan**. | Integrasi **API Eksternal (Open Food Facts)** + fitur **Remote Scanner HP Live** tanpa aplikasi pihak ketiga dan tanpa database lokal di `kasir-web`. |
+| **1:45 - 3:00** | **3. POS Kasir + Scan HP + Cetak Struk Thermal 58mm** | Logout Admin → login sebagai **`kasir@gudang.com`** → buka **POS Kasir** → klik **Scan Barcode → `Scanner HP (USB)`** → hubungkan HP lalu tutup modal → **scan barang fisik tadi pakai kamera HP** (*BEEP!*, barang langsung masuk keranjang di laptop!) → naikkan qty menjadi **`8`** (agar sisa stok `2 <= 3`) → pilih `TUNAI`, isi bayar lebih besar dari total → klik **Proses Checkout** → masuk halaman Struk → klik **`Cetak Struk Thermal`** (**kertas struk 58mm langsung keluar dari printer!**). | Transaksi atomik multi-item (`DB Transaction` + `FOR UPDATE`), kalkulasi total di sisi server, anti double-submit `Idempotency-Key`, dan cetak fisik **ESC/POS 58mm** langsung dari browser tanpa driver. |
+| **3:00 - 4:00** | **4. Log Integrasi, Low-Stock Webhook & Void (Supervisor)** | Logout Kasir → login sebagai **`supervisor@gudang.com`** → buka **Monitor Log Integrasi** → soroti `INBOUND_API`, log lookup **Open Food Facts**, dan **`OUTBOUND_WEBHOOK`** (*Low-Stock Alert* karena sisa stok `2 <= 3`) → buka **Riwayat Transaksi** → klik **Void** pada transaksi tadi → konfirmasi → cek **Kartu Stok** bahwa stok kembali menjadi **`10`** lewat mutasi **`VOID_RETURN (+8)`**. | Penegakan RBAC 3 peran berlapis (UI + `RoleFilter`), audit trail menyeluruh (`stok_mutasi` & `integration_logs`), *Outbound Webhook* pasca-commit, dan pengembalian stok atomik. |
+| **4:00 - 4:35** | **5. Simulasi Server Down (Fault Resilience)** | Hentikan sementara terminal `gudang-api` (`Ctrl+C` pada `:8080`) → refresh **Dashboard / Produk** di `kasir-web` (`:8081`) → tunjukkan indikator topbar berubah merah (**Server Gudang Offline**) dengan alert ramah tanpa error PHP mentah → nyalakan kembali `:8080` → refresh kembali **Online**. | Ketangguhan REST Client (`ApiClient` timeout/retry + *offline short-circuit* + graceful degradation). |
+| **4:35 - 5:00** | **6. Bukti Automated Test & Postman** | Di terminal `gudang-api`, jalankan `php spark test --testdox` → tunjukkan **`OK (13 tests, 405 assertions)`** (Auth, RBAC `403`, Checkout, Idempotency Replay, Atomic Rollback `409`, Void, Barcode Lookup) + tunjukkan sekilas koleksi Postman di `docs/postman/`. | Verifikasi kontrak API otomatis & terukur (bukan sekadar pengujian manual). |
 
 ---
 
-## 6. Checklist Persiapan H-2 & Feature Freeze
+## 7. Checklist Persiapan H-2 & Feature Freeze
 
 - **Feature Freeze (Minimal H-2 sebelum 4 Januari 2027):** Tidak menambah fitur baru; hanya perbaikan bug bila ditemukan serta pemolesan dokumentasi.
-- **Mode Offline Demo:** Pastikan `UI_USE_LOCAL_ASSETS = true` pada `kasir-web/.env` agar UI Tabler & ikon tetap utuh tanpa internet.
-- **Backup Repositori:** Simpan salinan bersih proyek ke repositori Git / penyimpanan eksternal (flashdisk / cloud) sebelum hari presentasi.
+- **Mode Offline Demo:** Pastikan `UI_USE_LOCAL_ASSETS = true` pada `kasir-web/.env` agar UI Tabler, ikon, SweetAlert2, dan mesin scanner `html5-qrcode` tetap utuh 100% tanpa internet.
+- **Cek Hardware H-1:** Uji ulang kabel USB data (HP Android + `chrome://inspect/#devices`), baterai & gulungan kertas 58mm printer `POS58BT`/`RPP02N`, serta bawa 1–2 barang fisik ber-barcode jelas.
+- **Backup Repositori:** Pastikan seluruh perubahan sudah ter-push ke GitHub (`https://github.com/Gustardana/UAS-SIT3-Kelompok1`) dan simpan salinan cadangan di flashdisk sebelum hari presentasi.
 - **Reset Data Demo:** Jalankan `php spark migrate:refresh` diikuti `php spark db:seed DemoSeeder` di `gudang-api/` tepat sebelum sesi demo dimulai.

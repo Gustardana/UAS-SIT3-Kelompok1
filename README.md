@@ -170,7 +170,7 @@ Data awal yang dihasilkan `DemoSeeder`: **3 akun demo**, **4 kategori**, **15 pr
 ## 6. Perintah Automated Testing & Reset Data Demo
 
 ### Menjalankan Automated Test Suite (`gudang-api`)
-Menguji 12 test case (361 assertions): Auth lifecycle, RBAC enforcement, multi-item checkout + audit trail, idempotency replay, atomic rollback `409`, void transaksi `supervisor`, serta validasi kontrak negatif:
+Menguji 13 test case (405 assertions): Auth lifecycle, RBAC enforcement, multi-item checkout + audit trail, idempotency replay, atomic rollback `409`, void transaksi `supervisor`, validasi kontrak negatif, serta barcode lookup:
 ```powershell
 cd gudang-api
 php spark test --testdox
@@ -191,18 +191,19 @@ cd gudang-api && php spark migrate:refresh && php spark db:seed DemoSeeder
 
 ---
 
-## 7. Mode Offline Demo & Pemindai Barcode
+## 7. Mode Offline Demo, Scanner HP (USB) & Printer Thermal 58mm
 
 Seluruh library frontend (`@tabler/core@1.0.0-beta20`, `bootstrap-icons@1.11.3` + font `.woff2`/`.woff`, `sweetalert2@11`, dan `html5-qrcode@2.3.8`) telah dibundel secara lokal di `kasir-web/public/assets/vendor/`.
-- Saat `UI_USE_LOCAL_ASSETS=true` pada `kasir-web/.env` (default rilis ini), seluruh CSS, ikon, font, modal SweetAlert2, gambar login, dan mesin dekode barcode dimuat 100% dari localhost (`:8081`) tanpa bergantung pada internet.
-- **Scan Barcode & Open Food Facts API:** Pada modal *Tambah Produk* dan halaman *POS Kasir*, tersedia pemindai barcode 2 mode (**Kamera Live** untuk webcam laptop/HTTPS dan **Foto Kamera HP** lewat `capture="environment"` untuk akses HP pada HTTP LAN). Pada *Tambah Produk*, barcode yang dipindai otomatis dicari melalui `GET /api/v1/produk/barcode/{kode}` yang terhubung ke **Open Food Facts External API** (dengan fallback input manual jika offline).
+- **Mode Offline 100%:** Saat `UI_USE_LOCAL_ASSETS=true` pada `kasir-web/.env` (default rilis ini), seluruh CSS, ikon, font, modal SweetAlert2, gambar login, dan mesin dekode barcode dimuat 100% dari localhost (`:8081`) tanpa bergantung pada internet.
+- **Scanner Barcode & Remote Scanner HP (USB Live):** Pada *Tambah Produk* dan *POS Kasir*, tersedia pemindai **Kamera Laptop**, **Dari Foto**, serta fitur bawaan **Scanner HP (USB)** (`/scanner`, pairing 6-digit PIN via CI4 File Cache + Chrome `chrome://inspect/#devices` Port Forwarding `8081`) sehingga kamera belakang HP menjadi scanner live otomatis (*BEEP!* + getar) yang langsung mengirim barcode ke layar laptop tanpa aplikasi pihak ketiga. Pada *Tambah Produk*, barcode otomatis dicari ke **Open Food Facts API** (`GET /api/v1/produk/barcode/{kode}`) dengan fallback input manual bila offline.
+- **Cetak Struk Thermal 58mm (ESC/POS 1-Klik):** Halaman struk (`/transaksi/struk/{id}`) dilengkapi tombol **`Cetak Struk Thermal`** (Web Serial API mengingat port COM Bluetooth `POS58BT`/`RPP02N` atau USB secara otomatis tanpa driver Windows), **`Bluetooth (BLE)`** (Web Bluetooth), serta **`Cetak Browser`** (`window.print()`). Panduan langkah demi langkah perangkat fisik tersedia pada [`docs/USER_MANUAL.md`](./docs/USER_MANUAL.md).
 
 ---
 
 ## 8. Indeks Dokumentasi Lengkap
 
 - **Arsitektur, ERD 8 Tabel, RBAC & Wireframe:** [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md)
-- **Kontrak REST API v1 (22 Operasi):** [`docs/API_SPEC.md`](./docs/API_SPEC.md)
+- **Kontrak REST API v1 (23 Operasi):** [`docs/API_SPEC.md`](./docs/API_SPEC.md)
 - **Koleksi Postman v2.1 & Environment:** [`docs/postman/Gudang-API.postman_collection.json`](./docs/postman/Gudang-API.postman_collection.json) & [`docs/postman/Lokal_Gudang.postman_environment.json`](./docs/postman/Lokal_Gudang.postman_environment.json)
 - **Laporan Pengujian Integrasi & Fault Injection:** [`docs/TEST_REPORT.md`](./docs/TEST_REPORT.md)
-- **Panduan Pengguna & Skenario Demo 5 Menit:** [`docs/USER_MANUAL.md`](./docs/USER_MANUAL.md)
+- **Panduan Pengguna, Setup Hardware & Skenario Demo 5 Menit:** [`docs/USER_MANUAL.md`](./docs/USER_MANUAL.md)

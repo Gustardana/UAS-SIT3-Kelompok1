@@ -622,52 +622,65 @@ document.addEventListener('DOMContentLoaded', function () {
   const pairEndpoint   = '<?= esc(site_url('scanner/pair')) ?>';
   const pollEndpoint   = '<?= esc(site_url('scanner/poll')) ?>';
 
-  let produkHpTimer = null;
-  let produkHpSeq   = 0;
+  let produkHpTimer  = null;
+  let produkHpActive = false;
+  let produkHpSeq    = 0;
 
   function stopProdukHpPolling() {
+    produkHpActive = false;
     if (produkHpTimer) {
-      clearInterval(produkHpTimer);
+      clearTimeout(produkHpTimer);
       produkHpTimer = null;
+    }
+  }
+
+  async function runProdukHpPoll() {
+    if (!produkHpActive) return;
+    try {
+      const resp = await fetch(pollEndpoint + '?after=' + produkHpSeq, {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Accept': 'application/json' }
+      });
+      if (resp.ok) {
+        const json = await resp.json();
+        if (json && json.ok) {
+          if (produkHpConn) {
+            if (json.connected) {
+              produkHpConn.className = 'badge bg-success text-white';
+              produkHpConn.textContent = 'HP Terhubung';
+            } else {
+              produkHpConn.className = 'badge bg-warning-lt text-warning';
+              produkHpConn.textContent = 'Menunggu HP...';
+            }
+          }
+
+          if (Array.isArray(json.events) && json.events.length > 0) {
+            const latest = json.events[json.events.length - 1];
+            const seq = parseInt(latest.seq || '0', 10);
+            if (seq > produkHpSeq) {
+              produkHpSeq = seq;
+              const code = (latest.code || '').trim();
+              if (code !== '') {
+                kodeInput.value = code;
+                scannerStatus.textContent = 'Barcode diterima dari HP: ' + code;
+                lookupBarcode(code);
+              }
+            }
+          }
+        }
+      }
+    } catch (e) {}
+
+    if (produkHpActive) {
+      produkHpTimer = setTimeout(runProdukHpPoll, 1000);
     }
   }
 
   function startProdukHpPolling() {
     stopProdukHpPolling();
-    produkHpTimer = setInterval(async function () {
-      try {
-        const resp = await fetch(pollEndpoint + '?after=' + produkHpSeq, {
-          headers: { 'Accept': 'application/json' }
-        });
-        if (!resp.ok) return;
-        const json = await resp.json();
-        if (!json.ok) return;
-
-        if (produkHpConn) {
-          if (json.connected) {
-            produkHpConn.className = 'badge bg-success text-white';
-            produkHpConn.textContent = 'HP Terhubung';
-          } else {
-            produkHpConn.className = 'badge bg-warning-lt text-warning';
-            produkHpConn.textContent = 'Menunggu HP...';
-          }
-        }
-
-        if (Array.isArray(json.events) && json.events.length > 0) {
-          const latest = json.events[json.events.length - 1];
-          const seq = parseInt(latest.seq || '0', 10);
-          if (seq > produkHpSeq) {
-            produkHpSeq = seq;
-            const code = (latest.code || '').trim();
-            if (code !== '') {
-              kodeInput.value = code;
-              scannerStatus.textContent = 'Barcode diterima dari HP: ' + code;
-              lookupBarcode(code);
-            }
-          }
-        }
-      } catch (e) {}
-    }, 750);
+    produkHpActive = true;
+    produkHpTimer = setTimeout(runProdukHpPoll, 1000);
   }
 
   if (pairProdukBtn) {
