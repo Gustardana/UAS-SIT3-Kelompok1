@@ -10,9 +10,17 @@ $routes->get('login', 'AuthController::login');
 $routes->post('login', 'AuthController::attempt');
 $routes->post('logout', 'AuthController::logout', ['filter' => 'webauth']);
 
+// Remote Live Scanner HP (pairing via 6-digit PIN + CSRF)
+$routes->get('scanner', 'ScannerController::index');
+$routes->post('scanner/verify', 'ScannerController::verify');
+$routes->post('scanner/push', 'ScannerController::push');
+$routes->post('scanner/heartbeat', 'ScannerController::heartbeat');
+
 // Halaman Terautentikasi (Semua Role)
 $routes->group('', ['filter' => 'webauth'], static function (RouteCollection $routes): void {
     $routes->get('dashboard', 'DashboardController::index');
+    $routes->post('scanner/pair', 'ScannerController::pair');
+    $routes->get('scanner/poll', 'ScannerController::poll');
     $routes->get('produk/barcode/(:segment)', 'ProdukController::lookupBarcode/$1');
     $routes->get('transaksi', 'TransaksiController::index');
     $routes->get('transaksi/struk/(:num)', 'TransaksiController::struk/$1');

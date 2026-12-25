@@ -105,9 +105,14 @@
         <h3 class="card-title mb-0">
           <i class="bi bi-cart3 me-1 text-primary"></i> Keranjang Belanja
         </h3>
-        <button type="button" id="pos-clear-cart" class="btn btn-sm btn-outline-danger d-none">
-          <i class="bi bi-trash me-1"></i> Kosongkan
-        </button>
+        <div class="d-flex align-items-center gap-2">
+          <span id="pos-hp-live-badge" class="badge bg-green-lt text-green d-none" title="Scanner HP terhubung">
+            <span class="status-dot status-dot-animated bg-green me-1"></span>Scanner HP: <span id="pos-hp-live-pin">------</span>
+          </span>
+          <button type="button" id="pos-clear-cart" class="btn btn-sm btn-outline-danger d-none">
+            <i class="bi bi-trash me-1"></i> Kosongkan
+          </button>
+        </div>
       </div>
 
       <div class="card-body">
@@ -186,20 +191,33 @@
       <div class="modal-body">
         <div class="d-flex flex-wrap gap-2 mb-3">
           <button type="button" id="btn-pos-start-cam" class="btn btn-sm btn-primary">
-            <i class="bi bi-camera-video me-1"></i> Mulai Kamera Live
+            <i class="bi bi-camera-video me-1"></i> Kamera Laptop
           </button>
           <button type="button" id="btn-pos-stop-cam" class="btn btn-sm btn-outline-danger d-none">
             <i class="bi bi-stop-circle me-1"></i> Stop Kamera
           </button>
-          <label class="btn btn-sm btn-outline-primary mb-0">
-            <i class="bi bi-camera me-1"></i> Foto Kamera HP
+          <button type="button" id="btn-pos-pair-hp" class="btn btn-sm btn-outline-success">
+            <i class="bi bi-phone me-1"></i> Scanner HP (USB)
+          </button>
+          <label class="btn btn-sm btn-outline-secondary mb-0">
+            <i class="bi bi-image me-1"></i> Dari Foto
             <input type="file" id="pos-barcode-file" accept="image/*" capture="environment" class="d-none">
           </label>
         </div>
 
+        <div id="pos-hp-pair-box" class="alert alert-success py-2 px-3 small mb-3 d-none">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <strong><i class="bi bi-phone-vibrate me-1"></i> Mode Scanner HP Aktif</strong>
+            <span id="pos-hp-conn-state" class="badge bg-warning-lt text-warning">Menunggu HP...</span>
+          </div>
+          <div>Buka di Chrome HP (USB): <code id="pos-hp-url">http://localhost:8081/scanner</code></div>
+          <div class="mt-1">Kode Pairing: <span id="pos-hp-pin-display" class="badge bg-dark text-white fs-5 font-monospace px-2">------</span></div>
+          <div class="text-secondary mt-1">Modal ini boleh ditutup—scan dari HP tetap otomatis masuk ke keranjang POS.</div>
+        </div>
+
         <div id="pos-qr-reader" class="bg-light rounded border" style="min-height: 180px;"></div>
         <div id="pos-scanner-status" class="small text-secondary mt-2">
-          Arahkan barcode produk ke kamera laptop, atau gunakan tombol <strong>Foto Kamera HP</strong> saat membuka dari ponsel.
+          Gunakan <strong>Kamera Laptop</strong> atau klik <strong>Scanner HP (USB)</strong> agar kamera HP menjadi scanner live otomatis.
         </div>
       </div>
       <div class="modal-footer">
@@ -568,6 +586,87 @@ document.addEventListener('DOMContentLoaded', function () {
   if (posScanModalEl) {
     posScanModalEl.addEventListener('hidden.bs.modal', function () {
       stopPosCamera();
+    });
+  }
+
+  // Remote Scanner HP (USB Chrome Port Forwarding -> Polling ringan ke Keranjang POS)
+  const csrfToken       = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  const pairHpBtn       = document.getElementById('btn-pos-pair-hp');
+  const hpPairBox       = document.getElementById('pos-hp-pair-box');
+  const hpPinDisplay    = document.getElementById('pos-hp-pin-display');
+  const hpUrlEl         = document.getElementById('pos-hp-url');
+  const hpConnState     = document.getElementById('pos-hp-conn-state');
+  const hpLiveBadge     = document.getElementById('pos-hp-live-badge');
+  const hpLivePin       = document.getElementById('pos-hp-live-pin');
+  const pairEndpoint    = '<?= esc(site_url('scanner/pair')) ?>';
+  const pollEndpoint    = '<?= esc(site_url('scanner/poll')) ?>';
+
+  let hpPollTimer = null;
+  let hpLastSeq   = 0;
+
+  function startPosHpPolling() {
+    if (hpPollTimer) clearInterval(hpPollTimer);
+    hpPollTimer = setInterval(async function () {
+      try {
+        const resp = await fetch(pollEndpoint + '?after=' + hpLastSeq, {
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!resp.ok) return;
+        const json = await resp.json();
+        if (!json.ok) return;
+
+        if (hpConnState) {
+          if (json.connected) {
+            hpConnState.className = 'badge bg-success text-white';
+            hpConnState.textContent = 'HP Terhubung';
+          } else {
+            hpConnState.className = 'badge bg-warning-lt text-warning';
+            hpConnState.textContent = 'Menunggu HP...';
+          }
+        }
+
+        if (Array.isArray(json.events) && json.events.length > 0) {
+          json.events.forEach(function (ev) {
+            const seq = parseInt(ev.seq || '0', 10);
+            if (seq > hpLastSeq) {
+              hpLastSeq = seq;
+              addProductByBarcode(ev.code || '');
+            }
+          });
+        }
+      } catch (e) {}
+    }, 750);
+  }
+
+  if (pairHpBtn) {
+    pairHpBtn.addEventListener('click', async function () {
+      pairHpBtn.disabled = true;
+      try {
+        const resp = await fetch(pairEndpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': csrfToken
+          },
+          body: '{}'
+        });
+        const json = await resp.json();
+        if (json.ok && json.pin) {
+          hpLastSeq = parseInt(json.latest_seq || '0', 10);
+          const formatted = json.pin.slice(0, 3) + ' ' + json.pin.slice(3);
+          if (hpPinDisplay) hpPinDisplay.textContent = formatted;
+          if (hpLivePin) hpLivePin.textContent = formatted;
+          if (hpUrlEl && json.scanner_url) hpUrlEl.textContent = json.scanner_url;
+          if (hpPairBox) hpPairBox.classList.remove('d-none');
+          if (hpLiveBadge) hpLiveBadge.classList.remove('d-none');
+          startPosHpPolling();
+        }
+      } catch (e) {
+        posScanStatus.textContent = 'Gagal mengaktifkan kode pairing scanner HP.';
+      } finally {
+        pairHpBtn.disabled = false;
+      }
     });
   }
 

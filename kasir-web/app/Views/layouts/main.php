@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="<?= esc(csrf_hash()) ?>">
   <title><?= esc($pageTitle ?? 'Dashboard') ?> | Sinar Niaga</title>
   <link rel="stylesheet" href="<?= esc(ui_asset_url('tabler_css')) ?>">
   <link rel="stylesheet" href="<?= esc(ui_asset_url('icons_css')) ?>">

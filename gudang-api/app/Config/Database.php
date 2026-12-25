@@ -200,14 +200,5 @@ class Database extends Config
         if (ENVIRONMENT === 'testing') {
             $this->defaultGroup = 'tests';
         }
-
-        // Aktifkan TLS/SSL MySQLi otomatis bila DB_SSL_CA disetel (mis. TiDB Cloud / Aiven)
-        $sslCa = trim((string) env('DB_SSL_CA', ''));
-        if ($sslCa !== '') {
-            $this->default['encrypt'] = [
-                'ssl_ca'     => $sslCa,
-                'ssl_verify' => true,
-            ];
-        }
     }
 }

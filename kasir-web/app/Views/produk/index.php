@@ -205,24 +205,33 @@ $fLow       = (string) ($filters['low_stock'] ?? '');
             <div class="border rounded p-3 bg-light">
               <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                 <div class="fw-semibold small">
-                  <i class="bi bi-upc-scan me-1 text-primary"></i> Scanner Barcode (Kamera Laptop / Foto HP)
+                  <i class="bi bi-upc-scan me-1 text-primary"></i> Scanner Barcode (Kamera Laptop / Scanner HP USB)
                 </div>
                 <div class="d-flex flex-wrap gap-2">
                   <button type="button" id="btn-start-produk-cam" class="btn btn-sm btn-primary">
-                    <i class="bi bi-camera-video me-1"></i> Mulai Kamera Live
+                    <i class="bi bi-camera-video me-1"></i> Kamera Laptop
                   </button>
                   <button type="button" id="btn-stop-produk-cam" class="btn btn-sm btn-outline-danger d-none">
                     <i class="bi bi-stop-circle me-1"></i> Stop Kamera
                   </button>
-                  <label class="btn btn-sm btn-outline-primary mb-0">
-                    <i class="bi bi-camera me-1"></i> Foto Kamera HP
+                  <button type="button" id="btn-pair-produk-hp" class="btn btn-sm btn-outline-success">
+                    <i class="bi bi-phone me-1"></i> Scanner HP (USB)
+                  </button>
+                  <label class="btn btn-sm btn-outline-secondary mb-0">
+                    <i class="bi bi-image me-1"></i> Dari Foto
                     <input type="file" id="produk-barcode-file" accept="image/*" capture="environment" class="d-none">
                   </label>
                 </div>
               </div>
+              <div id="produk-hp-pair-box" class="alert alert-success py-2 px-3 small mb-2 d-none">
+                <div class="d-flex justify-content-between align-items-center">
+                  <span>Buka di Chrome HP (USB): <code id="produk-hp-url">http://localhost:8081/scanner</code> | Kode Pairing: <strong id="produk-hp-pin" class="font-monospace">------</strong></span>
+                  <span id="produk-hp-conn" class="badge bg-warning-lt text-warning">Menunggu HP...</span>
+                </div>
+              </div>
               <div id="produk-qr-reader" class="bg-white rounded border" style="min-height: 120px;"></div>
               <div id="produk-scanner-status" class="small text-secondary mt-2">
-                Gunakan <strong>Kamera Live</strong> di laptop atau <strong>Foto Kamera HP</strong> saat mengakses dari ponsel.
+                Gunakan <strong>Kamera Laptop</strong> atau klik <strong>Scanner HP (USB)</strong> agar scan dari HP otomatis mengisi kode &amp; nama produk.
               </div>
             </div>
           </div>
@@ -603,9 +612,97 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
+  // Remote Scanner HP (USB) untuk Modal Tambah Produk
+  const csrfToken      = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  const pairProdukBtn  = document.getElementById('btn-pair-produk-hp');
+  const produkHpBox    = document.getElementById('produk-hp-pair-box');
+  const produkHpUrl    = document.getElementById('produk-hp-url');
+  const produkHpPin    = document.getElementById('produk-hp-pin');
+  const produkHpConn   = document.getElementById('produk-hp-conn');
+  const pairEndpoint   = '<?= esc(site_url('scanner/pair')) ?>';
+  const pollEndpoint   = '<?= esc(site_url('scanner/poll')) ?>';
+
+  let produkHpTimer = null;
+  let produkHpSeq   = 0;
+
+  function stopProdukHpPolling() {
+    if (produkHpTimer) {
+      clearInterval(produkHpTimer);
+      produkHpTimer = null;
+    }
+  }
+
+  function startProdukHpPolling() {
+    stopProdukHpPolling();
+    produkHpTimer = setInterval(async function () {
+      try {
+        const resp = await fetch(pollEndpoint + '?after=' + produkHpSeq, {
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!resp.ok) return;
+        const json = await resp.json();
+        if (!json.ok) return;
+
+        if (produkHpConn) {
+          if (json.connected) {
+            produkHpConn.className = 'badge bg-success text-white';
+            produkHpConn.textContent = 'HP Terhubung';
+          } else {
+            produkHpConn.className = 'badge bg-warning-lt text-warning';
+            produkHpConn.textContent = 'Menunggu HP...';
+          }
+        }
+
+        if (Array.isArray(json.events) && json.events.length > 0) {
+          const latest = json.events[json.events.length - 1];
+          const seq = parseInt(latest.seq || '0', 10);
+          if (seq > produkHpSeq) {
+            produkHpSeq = seq;
+            const code = (latest.code || '').trim();
+            if (code !== '') {
+              kodeInput.value = code;
+              scannerStatus.textContent = 'Barcode diterima dari HP: ' + code;
+              lookupBarcode(code);
+            }
+          }
+        }
+      } catch (e) {}
+    }, 750);
+  }
+
+  if (pairProdukBtn) {
+    pairProdukBtn.addEventListener('click', async function () {
+      pairProdukBtn.disabled = true;
+      try {
+        const resp = await fetch(pairEndpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': csrfToken
+          },
+          body: '{}'
+        });
+        const json = await resp.json();
+        if (json.ok && json.pin) {
+          produkHpSeq = parseInt(json.latest_seq || '0', 10);
+          if (produkHpPin) produkHpPin.textContent = json.pin.slice(0, 3) + ' ' + json.pin.slice(3);
+          if (produkHpUrl && json.scanner_url) produkHpUrl.textContent = json.scanner_url;
+          if (produkHpBox) produkHpBox.classList.remove('d-none');
+          startProdukHpPolling();
+        }
+      } catch (e) {
+        scannerStatus.textContent = 'Gagal mengaktifkan kode pairing scanner HP.';
+      } finally {
+        pairProdukBtn.disabled = false;
+      }
+    });
+  }
+
   if (addModalEl) {
     addModalEl.addEventListener('hidden.bs.modal', function () {
       stopProdukCamera();
+      stopProdukHpPolling();
       if (scannerBox) scannerBox.classList.add('d-none');
     });
   }
